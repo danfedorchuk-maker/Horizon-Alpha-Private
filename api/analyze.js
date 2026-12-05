@@ -81,22 +81,22 @@ Nearest Support: ${current > fib500 ? fmt(fib500) : fmt(fib618)} | Nearest Resis
 
   // ── 2. COT DATA — auto-updated every Friday via GitHub Action ─────────────────
   // COT_BLOCK_START
-  const COT_REPORT_DATE = "2026-11-17T00:00:00.000";
+  const COT_REPORT_DATE = "2026-12-01T00:00:00.000";
   const COT_DATA = {
-    "BRITISH POUND":      { oi: 233499, longSpec: 70999, shortSpec: 103303, longComm: 133018, shortComm: 88164 },
-    "JAPANESE YEN":       { oi: 390361, longSpec: 258756, shortSpec: 142439, longComm: 92545, shortComm: 204045 },
-    "EURO FX":            { oi: 866032, longSpec: 230074, shortSpec: 372784, longComm: 494278, shortComm: 384986 },
-    "SWISS FRANC":        { oi: 126410, longSpec: 33456, shortSpec: 41737, longComm: 74784, shortComm: 53946 },
-    "CANADIAN DOLLAR":    { oi: 358186, longSpec: 111591, shortSpec: 156639, longComm: 214098, shortComm: 157878 },
-    "AUSTRALIAN DOLLAR":  { oi: 374281, longSpec: 81148, shortSpec: 263208, longComm: 260021, shortComm: 85514 },
+    "BRITISH POUND":      { oi: 281929, longSpec: 65930, shortSpec: 101945, longComm: 173758, shortComm: 119803 },
+    "JAPANESE YEN":       { oi: 458509, longSpec: 230603, shortSpec: 139988, longComm: 174277, shortComm: 252653 },
+    "EURO FX":            { oi: 914133, longSpec: 237157, shortSpec: 332251, longComm: 536119, shortComm: 473311 },
+    "SWISS FRANC":        { oi: 138982, longSpec: 25171, shortSpec: 33423, longComm: 92974, shortComm: 75720 },
+    "CANADIAN DOLLAR":    { oi: 353774, longSpec: 70597, shortSpec: 135692, longComm: 249214, shortComm: 172780 },
+    "AUSTRALIAN DOLLAR":  { oi: 492351, longSpec: 61477, shortSpec: 228858, longComm: 388142, shortComm: 221729 },
     "NEW ZEALAND DOLLAR": { oi: 58467, longSpec: 19205, shortSpec: 30903, longComm: 35644, shortComm: 21625 },
-    "GOLD":               { oi: 407834, longSpec: 210051, shortSpec: 43919, longComm: 77005, shortComm: 270755 },
-    "SILVER":             { oi: 122945, longSpec: 35995, shortSpec: 17704, longComm: 38139, shortComm: 69005 },
-    "CRUDE OIL":          { oi: 749158, longSpec: 68297, shortSpec: 87866, longComm: 502988, shortComm: 485498 },
+    "GOLD":               { oi: 349733, longSpec: 205002, shortSpec: 53764, longComm: 50639, shortComm: 222229 },
+    "SILVER":             { oi: 107794, longSpec: 35221, shortSpec: 20694, longComm: 31705, shortComm: 57906 },
+    "CRUDE OIL":          { oi: 724047, longSpec: 65560, shortSpec: 78398, longComm: 483678, shortComm: 473329 },
     "S&P 500":            { oi: 45572, longSpec: 24526, shortSpec: 9692, longComm: 17595, shortComm: 9665 },
-    "BITCOIN":            { oi: 19257, longSpec: 15125, shortSpec: 13597, longComm: 546, shortComm: 1980 },
-    "NASDAQ":             { oi: 296423, longSpec: 73134, shortSpec: 68829, longComm: 164525, shortComm: 195392 },
-    "RUSSELL":            { oi: 459730, longSpec: 108661, shortSpec: 124365, longComm: 301787, shortComm: 292809 },
+    "BITCOIN":            { oi: 16424, longSpec: 13732, shortSpec: 10776, longComm: 10, shortComm: 2765 },
+    "NASDAQ":             { oi: 311327, longSpec: 75815, shortSpec: 60054, longComm: 175204, shortComm: 215445 },
+    "RUSSELL":            { oi: 452051, longSpec: 107864, shortSpec: 125545, longComm: 301888, shortComm: 288239 },
   };
   // COT_BLOCK_END
 
