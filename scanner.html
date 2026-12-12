@@ -181,6 +181,8 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 12px;
 }
 .results-title {
@@ -190,11 +192,30 @@ body::before {
   text-transform: uppercase;
   letter-spacing: 1.5px;
 }
+.results-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .results-meta {
   font-family: var(--mono);
   font-size: 10px;
   color: var(--text3);
 }
+.btn-copy-tg {
+  background: rgba(0, 255, 136, 0.1);
+  border: 1px solid var(--green);
+  color: var(--green);
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  display: none;
+  transition: background 0.2s;
+}
+.btn-copy-tg:hover { background: rgba(0, 255, 136, 0.2); }
 
 .results-grid {
   display: grid;
@@ -360,7 +381,10 @@ body::before {
   <div id="results-section" style="display:none">
     <div class="results-header">
       <div class="results-title" id="results-title">Results</div>
-      <div class="results-meta" id="results-meta"></div>
+      <div class="results-right">
+        <div class="results-meta" id="results-meta"></div>
+        <button class="btn-copy-tg" id="btn-copy-tg" onclick="copyForTelegram()">COPY FOR TELEGRAM</button>
+      </div>
     </div>
     <div class="results-grid" id="signals-grid"></div>
     <div id="no-signals" class="no-signals" style="display:none">
@@ -434,12 +458,22 @@ async function fetchCandles(pair, interval) {
 }
 
 let scanning = false;
+let lastTelegramText = '';
 
 const TF_CONFIG = {
   '5min':  { btnId: 'btn-5m',  label: '5MIN',  btnText: '▶ SCAN 5MIN — ALL' },
   '15min': { btnId: 'btn-15m', label: '15MIN', btnText: '▶ SCAN 15MIN — ALL' },
   '1h':    { btnId: 'btn-1h',  label: '1HR',   btnText: '▶ SCAN 1HR — ALL' }
 };
+
+function copyForTelegram() {
+  if (!lastTelegramText) return;
+  navigator.clipboard.writeText(lastTelegramText).then(() => {
+    const btn = document.getElementById('btn-copy-tg');
+    btn.textContent = '✓ COPIED!';
+    setTimeout(() => { btn.textContent = 'COPY FOR TELEGRAM'; }, 2000);
+  });
+}
 
 async function runScan(tf) {
   if (scanning) return;
@@ -457,6 +491,8 @@ async function runScan(tf) {
   const progBox = document.getElementById('progress-box');
   progBox.classList.add('visible');
   document.getElementById('results-section').style.display = 'none';
+  document.getElementById('btn-copy-tg').style.display = 'none';
+  lastTelegramText = '';
 
   const emaFast   = 8;
   const emaSignal = 21;
@@ -526,8 +562,9 @@ async function runScan(tf) {
   progBox.classList.remove('visible');
   document.getElementById('results-section').style.display = 'block';
 
+  const utcStamp = new Date().toUTCString().slice(17,22);
   document.getElementById('results-title').textContent = `${cfg.label} (8/21 EMA CROSS) — ${signals.length} signal${signals.length !== 1 ? 's' : ''} found`;
-  document.getElementById('results-meta').textContent  = `Scanned ${PAIRS.length - errors.length}/${PAIRS.length} instruments · ${new Date().toUTCString().slice(17,22)} UTC`;
+  document.getElementById('results-meta').textContent  = `Scanned ${PAIRS.length - errors.length}/${PAIRS.length} instruments · ${utcStamp} UTC`;
 
   const grid = document.getElementById('signals-grid');
   const noSig = document.getElementById('no-signals');
@@ -543,10 +580,13 @@ async function runScan(tf) {
     // Sort: bull (rides) first, then bear (hangs)
     signals.sort((a,b) => a.dir === b.dir ? 0 : a.dir === 'bull' ? -1 : 1);
 
+    const tgLines = [`EMA 8/21 SCAN — ${cfg.label} (${utcStamp} UTC)`];
+
     signals.forEach(s => {
       const card = document.createElement('div');
       card.className = `signal-card ${s.dir}`;
 
+      const cleanName = CFD_LABELS[s.pair] || s.pair;
       const displayTitle = CFD_LABELS[s.pair]
         ? `${CFD_LABELS[s.pair]}<span class="sig-sublabel">[${s.pair}]</span>`
         : s.pair;
@@ -567,7 +607,13 @@ async function runScan(tf) {
         <a class="btn-checklist" href="/checklist">→ RUN CHECKLIST</a>
       `;
       grid.appendChild(card);
+
+      const dirTag = s.dir === 'bull' ? '▲ RIDE' : '▼ HANG';
+      tgLines.push(`${dirTag}: ${cleanName} | 8: ${fmtPrice(s.pair, s.e8)} | 21: ${fmtPrice(s.pair, s.e21)} | 50: ${fmtPrice(s.pair, s.e50)} | 150: ${fmtPrice(s.pair, s.e150)}`);
     });
+
+    lastTelegramText = tgLines.join('\n');
+    document.getElementById('btn-copy-tg').style.display = 'inline-block';
   }
 
   activeBtn.classList.remove('running');
