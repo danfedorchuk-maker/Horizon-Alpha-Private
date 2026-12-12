@@ -223,6 +223,14 @@ body::before {
 .sig-pair.bull { color: var(--green); }
 .sig-pair.bear { color: var(--red); }
 
+.sig-sublabel {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text2);
+  margin-left: 6px;
+  font-weight: 400;
+}
+
 .sig-dir {
   font-family: var(--mono);
   font-size: 10px;
@@ -294,7 +302,7 @@ body::before {
 <header class="hdr">
   <div class="hdr-left">
     <a class="hdr-back" href="https://horizon-alpha-private.vercel.app">← HORIZON</a>
-    <div class="hdr-title">EMA CROSSOVER SCANNER</div>
+    <div class="hdr-title">8/21 EMA CROSSOVER SCANNER</div>
   </div>
   <div class="hdr-time" id="clock">--:-- UTC</div>
 </header>
@@ -305,36 +313,36 @@ body::before {
   <div class="scan-controls">
     <div class="scan-card">
       <div class="scan-title">5MIN SCAN</div>
-      <div class="scan-subtitle">8 / 21 / 50 / 150 EMA — Fast scalping</div>
+      <div class="scan-subtitle">8 / 21 EMA cross · 50 &amp; 150 context</div>
       <div class="scan-mas">
         <div class="ma-badge fast">EMA 8</div>
         <div class="ma-badge signal">EMA 21</div>
         <div class="ma-badge medium">EMA 50</div>
         <div class="ma-badge slow">EMA 150</div>
       </div>
-      <button class="btn-scan" id="btn-5m" onclick="runScan('5min')">▶ SCAN 5MIN — ALL PAIRS</button>
+      <button class="btn-scan" id="btn-5m" onclick="runScan('5min')">▶ SCAN 5MIN — ALL</button>
     </div>
     <div class="scan-card">
       <div class="scan-title">15MIN SCAN</div>
-      <div class="scan-subtitle">8 / 21 / 50 / 150 EMA — Intraday setups</div>
+      <div class="scan-subtitle">8 / 21 EMA cross · 50 &amp; 150 context</div>
       <div class="scan-mas">
         <div class="ma-badge fast">EMA 8</div>
         <div class="ma-badge signal">EMA 21</div>
         <div class="ma-badge medium">EMA 50</div>
         <div class="ma-badge slow">EMA 150</div>
       </div>
-      <button class="btn-scan" id="btn-15m" onclick="runScan('15min')">▶ SCAN 15MIN — ALL PAIRS</button>
+      <button class="btn-scan" id="btn-15m" onclick="runScan('15min')">▶ SCAN 15MIN — ALL</button>
     </div>
     <div class="scan-card">
       <div class="scan-title">1HR SCAN</div>
-      <div class="scan-subtitle">8 / 21 / 50 / 150 EMA — Directional bias</div>
+      <div class="scan-subtitle">8 / 21 EMA cross · 50 &amp; 150 context</div>
       <div class="scan-mas">
         <div class="ma-badge fast">EMA 8</div>
         <div class="ma-badge signal">EMA 21</div>
         <div class="ma-badge medium">EMA 50</div>
         <div class="ma-badge slow">EMA 150</div>
       </div>
-      <button class="btn-scan" id="btn-1h" onclick="runScan('1h')">▶ SCAN 1HR — ALL PAIRS</button>
+      <button class="btn-scan" id="btn-1h" onclick="runScan('1h')">▶ SCAN 1HR — ALL</button>
     </div>
   </div>
 
@@ -356,17 +364,37 @@ body::before {
     </div>
     <div class="results-grid" id="signals-grid"></div>
     <div id="no-signals" class="no-signals" style="display:none">
-      No 8/21 EMA crossover signals aligned with 50 &amp; 150 EMA found on this timeframe.<br>
-      <span style="color:var(--text3);font-size:10px">Markets may be in consolidation across the board.</span>
+      No 8/21 EMA crossover signals found on this timeframe.<br>
+      <span style="color:var(--text3);font-size:10px">Markets may be between crossovers across the watchlist.</span>
     </div>
   </div>
 
 </div>
 
 <script>
+// Map Twelve Data symbol -> Blueberry Markets MT4 CFD label (where applicable)
+const CFD_LABELS = {
+  'QQQ':     'NAS100',
+  'SPY':     'US500',
+  'DIA':     'DJ30',
+  'IWM':     'US2000',
+  'WTI/USD': 'USOIL',
+  'XBR/USD': 'UKOIL',
+  'XPT/USD': 'PLATINUM',
+  'XPD/USD': 'PALLADIUM',
+  'NVDA':    'NVDA CFD',
+  'TSLA':    'TSLA CFD',
+  'AAPL':    'AAPL CFD',
+  'AMZN':    'AMZN CFD',
+  'MSFT':    'MSFT CFD',
+  'META':    'META CFD'
+};
+
 const PAIRS = [
-  // Priority Metals & Crypto
-  'XAU/USD','XAG/USD','BTC/USD',
+  // Metals, Energy & Crypto
+  'XAU/USD','XAG/USD','XPT/USD','XPD/USD','WTI/USD','XBR/USD','BTC/USD','ETH/USD',
+  // Blueberry US Index & Mega-Cap Share CFD Proxies
+  'QQQ','SPY','DIA','IWM','NVDA','TSLA','AAPL','AMZN','MSFT','META',
   // 7 Majors
   'AUD/USD','EUR/USD','GBP/USD','NZD/USD','USD/CAD','USD/CHF','USD/JPY',
   // Crosses
@@ -377,12 +405,10 @@ const PAIRS = [
   'NZD/CAD','NZD/CHF','NZD/JPY'
 ];
 
-function toTwelveSymbol(pair) {
-  return pair;
-}
-
 function fmtPrice(pair, val) {
-  if (pair === 'XAU/USD' || pair === 'BTC/USD') return val.toFixed(2);
+  if (pair === 'XAU/USD' || pair === 'BTC/USD' || pair === 'ETH/USD' || pair === 'XPT/USD' || pair === 'XPD/USD' || CFD_LABELS[pair]) {
+    return val.toFixed(2);
+  }
   if (pair === 'XAG/USD' || pair.endsWith('/JPY')) return val.toFixed(3);
   return val.toFixed(5);
 }
@@ -399,9 +425,8 @@ function calcEMA(closes, period) {
 }
 
 async function fetchCandles(pair, interval) {
-  const symbol = toTwelveSymbol(pair);
   const outputsize = 300; // 300 candles ensures EMA 150 warms up accurately
-  const url = `/api/ma-scan?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&outputsize=${outputsize}`;
+  const url = `/api/ma-scan?symbol=${encodeURIComponent(pair)}&interval=${encodeURIComponent(interval)}&outputsize=${outputsize}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error('API error');
   const d = await r.json();
@@ -411,9 +436,9 @@ async function fetchCandles(pair, interval) {
 let scanning = false;
 
 const TF_CONFIG = {
-  '5min':  { btnId: 'btn-5m',  label: '5MIN',  btnText: '▶ SCAN 5MIN — ALL PAIRS' },
-  '15min': { btnId: 'btn-15m', label: '15MIN', btnText: '▶ SCAN 15MIN — ALL PAIRS' },
-  '1h':    { btnId: 'btn-1h',  label: '1HR',   btnText: '▶ SCAN 1HR — ALL PAIRS' }
+  '5min':  { btnId: 'btn-5m',  label: '5MIN',  btnText: '▶ SCAN 5MIN — ALL' },
+  '15min': { btnId: 'btn-15m', label: '15MIN', btnText: '▶ SCAN 15MIN — ALL' },
+  '1h':    { btnId: 'btn-1h',  label: '1HR',   btnText: '▶ SCAN 1HR — ALL' }
 };
 
 async function runScan(tf) {
@@ -442,13 +467,14 @@ async function runScan(tf) {
   const errors  = [];
 
   for (let i = 0; i < PAIRS.length; i++) {
-    const pair = PAIRS[i];
-    const pct  = Math.round(((i + 1) / PAIRS.length) * 100);
+    const pair  = PAIRS[i];
+    const label = CFD_LABELS[pair] ? `${CFD_LABELS[pair]} (${pair})` : pair;
+    const pct   = Math.round(((i + 1) / PAIRS.length) * 100);
 
     document.getElementById('prog-label').textContent   = `Scanning ${cfg.label} — ${i+1}/${PAIRS.length}`;
     document.getElementById('prog-pct').textContent     = pct + '%';
     document.getElementById('prog-fill').style.width    = pct + '%';
-    document.getElementById('prog-current').textContent = `→ ${pair}`;
+    document.getElementById('prog-current').textContent = `→ ${label}`;
 
     try {
       const closes = await fetchCandles(pair, tf);
@@ -467,23 +493,20 @@ async function runScan(tf) {
 
       if (!e8_now || !e21_now || !e50_now || !e150_now || !e8_prev || !e21_prev) continue;
 
-      // Trigger: EMA 8 crossed above/below EMA 21
+      // Pure 8/21 EMA crossover trigger
       const crossedUp   = e8_prev <= e21_prev && e8_now > e21_now;
       const crossedDown = e8_prev >= e21_prev && e8_now < e21_now;
 
-      // Alignment: Price & 8/21 cross aligned with EMA 50 and EMA 150
       const lastClose = closes[closes.length - 1];
-      const bullAlign = lastClose > e150_now && e8_now > e50_now && e50_now > e150_now;
-      const bearAlign = lastClose < e150_now && e8_now < e50_now && e50_now < e150_now;
 
-      if (crossedUp && bullAlign) {
+      if (crossedUp) {
         const strength = Math.min(5, Math.round(((e8_now - e21_now) / e21_now) * 15000));
         signals.push({
           pair, dir: 'bull',
           e8: e8_now, e21: e21_now, e50: e50_now, e150: e150_now,
           price: lastClose, strength: Math.max(1, strength)
         });
-      } else if (crossedDown && bearAlign) {
+      } else if (crossedDown) {
         const strength = Math.min(5, Math.round(((e21_now - e8_now) / e21_now) * 15000));
         signals.push({
           pair, dir: 'bear',
@@ -503,8 +526,8 @@ async function runScan(tf) {
   progBox.classList.remove('visible');
   document.getElementById('results-section').style.display = 'block';
 
-  document.getElementById('results-title').textContent = `${cfg.label} (EMA 8/21/50/150) — ${signals.length} signal${signals.length !== 1 ? 's' : ''} found`;
-  document.getElementById('results-meta').textContent  = `Scanned ${PAIRS.length - errors.length}/${PAIRS.length} pairs · ${new Date().toUTCString().slice(17,22)} UTC`;
+  document.getElementById('results-title').textContent = `${cfg.label} (8/21 EMA CROSS) — ${signals.length} signal${signals.length !== 1 ? 's' : ''} found`;
+  document.getElementById('results-meta').textContent  = `Scanned ${PAIRS.length - errors.length}/${PAIRS.length} instruments · ${new Date().toUTCString().slice(17,22)} UTC`;
 
   const grid = document.getElementById('signals-grid');
   const noSig = document.getElementById('no-signals');
@@ -524,11 +547,15 @@ async function runScan(tf) {
       const card = document.createElement('div');
       card.className = `signal-card ${s.dir}`;
 
+      const displayTitle = CFD_LABELS[s.pair]
+        ? `${CFD_LABELS[s.pair]}<span class="sig-sublabel">[${s.pair}]</span>`
+        : s.pair;
+
       const pips = Array.from({length:5}, (_,i) => `<div class="strength-pip ${i < s.strength ? 'active '+s.dir : ''}"></div>`).join('');
 
       card.innerHTML = `
         <div class="sig-header">
-          <div class="sig-pair ${s.dir}">${s.pair}</div>
+          <div class="sig-pair ${s.dir}">${displayTitle}</div>
           <div class="sig-dir ${s.dir}">${s.dir === 'bull' ? '▲ RIDE' : '▼ HANG'}</div>
         </div>
         <div class="sig-detail">
