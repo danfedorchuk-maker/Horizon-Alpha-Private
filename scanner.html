@@ -79,7 +79,7 @@ body::before {
 /* ── scan controls ── */
 .scan-controls {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   margin-bottom: 20px;
 }
@@ -87,7 +87,7 @@ body::before {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 20px 24px;
+  padding: 20px 22px;
 }
 .scan-title {
   font-family: var(--mono);
@@ -104,7 +104,7 @@ body::before {
 }
 .scan-mas {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
@@ -112,9 +112,9 @@ body::before {
   background: var(--bg);
   border: 1px solid var(--border2);
   border-radius: 4px;
-  padding: 4px 10px;
+  padding: 4px 8px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text2);
 }
 .ma-badge.fast   { border-color: var(--white);  color: var(--white); }
@@ -130,8 +130,8 @@ body::before {
   padding: 10px;
   border-radius: 6px;
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 2px;
+  font-size: 11px;
+  letter-spacing: 1.5px;
   cursor: pointer;
   transition: background 0.2s, transform 0.1s;
 }
@@ -284,7 +284,7 @@ body::before {
 }
 .btn-checklist:hover { background: rgba(0,229,255,0.15); }
 
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .scan-controls { grid-template-columns: 1fr; }
 }
 </style>
@@ -305,7 +305,7 @@ body::before {
   <div class="scan-controls">
     <div class="scan-card">
       <div class="scan-title">5MIN SCAN</div>
-      <div class="scan-subtitle">8 / 21 / 50 / 150 EMA — Scalping setups</div>
+      <div class="scan-subtitle">8 / 21 / 50 / 150 EMA — Fast scalping</div>
       <div class="scan-mas">
         <div class="ma-badge fast">EMA 8</div>
         <div class="ma-badge signal">EMA 21</div>
@@ -313,6 +313,17 @@ body::before {
         <div class="ma-badge slow">EMA 150</div>
       </div>
       <button class="btn-scan" id="btn-5m" onclick="runScan('5min')">▶ SCAN 5MIN — ALL PAIRS</button>
+    </div>
+    <div class="scan-card">
+      <div class="scan-title">15MIN SCAN</div>
+      <div class="scan-subtitle">8 / 21 / 50 / 150 EMA — Intraday setups</div>
+      <div class="scan-mas">
+        <div class="ma-badge fast">EMA 8</div>
+        <div class="ma-badge signal">EMA 21</div>
+        <div class="ma-badge medium">EMA 50</div>
+        <div class="ma-badge slow">EMA 150</div>
+      </div>
+      <button class="btn-scan" id="btn-15m" onclick="runScan('15min')">▶ SCAN 15MIN — ALL PAIRS</button>
     </div>
     <div class="scan-card">
       <div class="scan-title">1HR SCAN</div>
@@ -399,16 +410,22 @@ async function fetchCandles(pair, interval) {
 
 let scanning = false;
 
+const TF_CONFIG = {
+  '5min':  { btnId: 'btn-5m',  label: '5MIN',  btnText: '▶ SCAN 5MIN — ALL PAIRS' },
+  '15min': { btnId: 'btn-15m', label: '15MIN', btnText: '▶ SCAN 15MIN — ALL PAIRS' },
+  '1h':    { btnId: 'btn-1h',  label: '1HR',   btnText: '▶ SCAN 1HR — ALL PAIRS' }
+};
+
 async function runScan(tf) {
   if (scanning) return;
   scanning = true;
 
-  const btn5m = document.getElementById('btn-5m');
-  const btn1h = document.getElementById('btn-1h');
-  btn5m.disabled = true;
-  btn1h.disabled = true;
+  const cfg = TF_CONFIG[tf];
+  Object.values(TF_CONFIG).forEach(c => {
+    document.getElementById(c.btnId).disabled = true;
+  });
 
-  const activeBtn = document.getElementById(tf === '5min' ? 'btn-5m' : 'btn-1h');
+  const activeBtn = document.getElementById(cfg.btnId);
   activeBtn.classList.add('running');
   activeBtn.textContent = '⟳ SCANNING…';
 
@@ -416,7 +433,6 @@ async function runScan(tf) {
   progBox.classList.add('visible');
   document.getElementById('results-section').style.display = 'none';
 
-  const interval  = tf === '5min' ? '5min' : '1h';
   const emaFast   = 8;
   const emaSignal = 21;
   const emaMid    = 50;
@@ -429,15 +445,122 @@ async function runScan(tf) {
     const pair = PAIRS[i];
     const pct  = Math.round(((i + 1) / PAIRS.length) * 100);
 
-    document.getElementById('prog-label').textContent   = `Scanning ${tf.toUpperCase()} — ${i+1}/${PAIRS.length}`;
+    document.getElementById('prog-label').textContent   = `Scanning ${cfg.label} — ${i+1}/${PAIRS.length}`;
     document.getElementById('prog-pct').textContent     = pct + '%';
     document.getElementById('prog-fill').style.width    = pct + '%';
     document.getElementById('prog-current').textContent = `→ ${pair}`;
 
     try {
-      const closes = await fetchCandles(pair, interval);
+      const closes = await fetchCandles(pair, tf);
       if (!closes || closes.length < emaTrend + 10) { errors.push(pair); continue; }
 
       // Current closed candle EMAs
       const e8_now   = calcEMA(closes, emaFast);
-      const e21_now  = calcEMA(closes, emaSignal
+      const e21_now  = calcEMA(closes, emaSignal);
+      const e50_now  = calcEMA(closes, emaMid);
+      const e150_now = calcEMA(closes, emaTrend);
+
+      // Previous candle EMAs (shift by 1)
+      const prev     = closes.slice(0, -1);
+      const e8_prev  = calcEMA(prev, emaFast);
+      const e21_prev = calcEMA(prev, emaSignal);
+
+      if (!e8_now || !e21_now || !e50_now || !e150_now || !e8_prev || !e21_prev) continue;
+
+      // Trigger: EMA 8 crossed above/below EMA 21
+      const crossedUp   = e8_prev <= e21_prev && e8_now > e21_now;
+      const crossedDown = e8_prev >= e21_prev && e8_now < e21_now;
+
+      // Alignment: Price & 8/21 cross aligned with EMA 50 and EMA 150
+      const lastClose = closes[closes.length - 1];
+      const bullAlign = lastClose > e150_now && e8_now > e50_now && e50_now > e150_now;
+      const bearAlign = lastClose < e150_now && e8_now < e50_now && e50_now < e150_now;
+
+      if (crossedUp && bullAlign) {
+        const strength = Math.min(5, Math.round(((e8_now - e21_now) / e21_now) * 15000));
+        signals.push({
+          pair, dir: 'bull',
+          e8: e8_now, e21: e21_now, e50: e50_now, e150: e150_now,
+          price: lastClose, strength: Math.max(1, strength)
+        });
+      } else if (crossedDown && bearAlign) {
+        const strength = Math.min(5, Math.round(((e21_now - e8_now) / e21_now) * 15000));
+        signals.push({
+          pair, dir: 'bear',
+          e8: e8_now, e21: e21_now, e50: e50_now, e150: e150_now,
+          price: lastClose, strength: Math.max(1, strength)
+        });
+      }
+    } catch(e) {
+      errors.push(pair);
+    }
+
+    // Rate limit — Twelve Data free tier
+    await new Promise(r => setTimeout(r, 1000));
+  }
+
+  // Show results
+  progBox.classList.remove('visible');
+  document.getElementById('results-section').style.display = 'block';
+
+  document.getElementById('results-title').textContent = `${cfg.label} (EMA 8/21/50/150) — ${signals.length} signal${signals.length !== 1 ? 's' : ''} found`;
+  document.getElementById('results-meta').textContent  = `Scanned ${PAIRS.length - errors.length}/${PAIRS.length} pairs · ${new Date().toUTCString().slice(17,22)} UTC`;
+
+  const grid = document.getElementById('signals-grid');
+  const noSig = document.getElementById('no-signals');
+  grid.innerHTML = '';
+
+  if (signals.length === 0) {
+    noSig.style.display = 'block';
+    grid.style.display  = 'none';
+  } else {
+    noSig.style.display = 'none';
+    grid.style.display  = 'grid';
+
+    // Sort: bull (rides) first, then bear (hangs)
+    signals.sort((a,b) => a.dir === b.dir ? 0 : a.dir === 'bull' ? -1 : 1);
+
+    signals.forEach(s => {
+      const card = document.createElement('div');
+      card.className = `signal-card ${s.dir}`;
+
+      const pips = Array.from({length:5}, (_,i) => `<div class="strength-pip ${i < s.strength ? 'active '+s.dir : ''}"></div>`).join('');
+
+      card.innerHTML = `
+        <div class="sig-header">
+          <div class="sig-pair ${s.dir}">${s.pair}</div>
+          <div class="sig-dir ${s.dir}">${s.dir === 'bull' ? '▲ RIDE' : '▼ HANG'}</div>
+        </div>
+        <div class="sig-detail">
+          EMA8 <span>${fmtPrice(s.pair, s.e8)}</span> crossed ${s.dir === 'bull' ? 'above' : 'below'} EMA21 <span>${fmtPrice(s.pair, s.e21)}</span><br>
+          EMA50: <span>${fmtPrice(s.pair, s.e50)}</span> · EMA150: <span>${fmtPrice(s.pair, s.e150)}</span><br>
+          Price: <span>${fmtPrice(s.pair, s.price)}</span>
+        </div>
+        <div class="sig-strength">${pips}</div>
+        <a class="btn-checklist" href="/checklist">→ RUN CHECKLIST</a>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  activeBtn.classList.remove('running');
+  activeBtn.textContent = cfg.btnText;
+  Object.values(TF_CONFIG).forEach(c => {
+    document.getElementById(c.btnId).disabled = false;
+  });
+  scanning = false;
+}
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getUTCHours()).padStart(2,'0');
+  const m = String(now.getUTCMinutes()).padStart(2,'0');
+  const s = String(now.getUTCSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = h+':'+m+':'+s+' UTC';
+}
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+</body>
+</html>
