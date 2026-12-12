@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MA Scanner — Horizon Alpha</title>
+<title>EMA Scanner — Horizon Alpha</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;600;700;900&display=swap');
 
@@ -17,7 +17,8 @@
   --green:   #00ff88;
   --red:     #ff3355;
   --yellow:  #ffd700;
-  --orange:  #ff8c00;
+  --blue:    #3b82f6;
+  --white:   #f0f6fc;
   --text:    #c8dae8;
   --text2:   #6a8099;
   --text3:   #334455;
@@ -116,9 +117,10 @@ body::before {
   font-size: 11px;
   color: var(--text2);
 }
-.ma-badge.fast   { border-color: var(--green);  color: var(--green); }
-.ma-badge.medium { border-color: var(--yellow); color: var(--yellow); }
-.ma-badge.slow   { border-color: var(--red);    color: var(--red); }
+.ma-badge.fast   { border-color: var(--white);  color: var(--white); }
+.ma-badge.signal { border-color: var(--accent); color: var(--accent); }
+.ma-badge.medium { border-color: var(--blue);   color: var(--blue); }
+.ma-badge.slow   { border-color: var(--yellow); color: var(--yellow); }
 
 .btn-scan {
   width: 100%;
@@ -196,7 +198,7 @@ body::before {
 
 .results-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
   gap: 10px;
   margin-bottom: 20px;
 }
@@ -292,7 +294,7 @@ body::before {
 <header class="hdr">
   <div class="hdr-left">
     <a class="hdr-back" href="https://horizon-alpha-private.vercel.app">← HORIZON</a>
-    <div class="hdr-title">MA CROSSOVER SCANNER</div>
+    <div class="hdr-title">EMA CROSSOVER SCANNER</div>
   </div>
   <div class="hdr-time" id="clock">--:-- UTC</div>
 </header>
@@ -302,22 +304,24 @@ body::before {
   <!-- Scan Controls -->
   <div class="scan-controls">
     <div class="scan-card">
-      <div class="scan-title">4HR SCAN</div>
-      <div class="scan-subtitle">30 / 50 / 100 MA — Swing setups</div>
+      <div class="scan-title">5MIN SCAN</div>
+      <div class="scan-subtitle">8 / 21 / 50 / 150 EMA — Scalping setups</div>
       <div class="scan-mas">
-        <div class="ma-badge fast">MA30 fast</div>
-        <div class="ma-badge medium">MA50 signal</div>
-        <div class="ma-badge slow">MA100 trend</div>
+        <div class="ma-badge fast">EMA 8</div>
+        <div class="ma-badge signal">EMA 21</div>
+        <div class="ma-badge medium">EMA 50</div>
+        <div class="ma-badge slow">EMA 150</div>
       </div>
-      <button class="btn-scan" id="btn-4h" onclick="runScan('4h')">▶ SCAN 4HR — ALL PAIRS</button>
+      <button class="btn-scan" id="btn-5m" onclick="runScan('5min')">▶ SCAN 5MIN — ALL PAIRS</button>
     </div>
     <div class="scan-card">
       <div class="scan-title">1HR SCAN</div>
-      <div class="scan-subtitle">20 / 50 / 100 MA — Intraday setups</div>
+      <div class="scan-subtitle">8 / 21 / 50 / 150 EMA — Directional bias</div>
       <div class="scan-mas">
-        <div class="ma-badge fast">MA20 fast</div>
-        <div class="ma-badge medium">MA50 signal</div>
-        <div class="ma-badge slow">MA100 trend</div>
+        <div class="ma-badge fast">EMA 8</div>
+        <div class="ma-badge signal">EMA 21</div>
+        <div class="ma-badge medium">EMA 50</div>
+        <div class="ma-badge slow">EMA 150</div>
       </div>
       <button class="btn-scan" id="btn-1h" onclick="runScan('1h')">▶ SCAN 1HR — ALL PAIRS</button>
     </div>
@@ -341,7 +345,7 @@ body::before {
     </div>
     <div class="results-grid" id="signals-grid"></div>
     <div id="no-signals" class="no-signals" style="display:none">
-      No MA crossover signals found on this timeframe.<br>
+      No 8/21 EMA crossover signals aligned with 50 &amp; 150 EMA found on this timeframe.<br>
       <span style="color:var(--text3);font-size:10px">Markets may be in consolidation across the board.</span>
     </div>
   </div>
@@ -350,6 +354,8 @@ body::before {
 
 <script>
 const PAIRS = [
+  // Priority Metals & Crypto
+  'XAU/USD','XAG/USD','BTC/USD',
   // 7 Majors
   'AUD/USD','EUR/USD','GBP/USD','NZD/USD','USD/CAD','USD/CHF','USD/JPY',
   // Crosses
@@ -357,33 +363,34 @@ const PAIRS = [
   'CAD/CHF','CAD/JPY','CHF/JPY',
   'EUR/AUD','EUR/CAD','EUR/CHF','EUR/GBP','EUR/JPY','EUR/NZD',
   'GBP/AUD','GBP/CAD','GBP/CHF','GBP/JPY','GBP/NZD',
-  'NZD/CAD','NZD/CHF','NZD/JPY',
-  // Crypto & Commodities
-  'BTC/USD','XAU/USD','XAG/USD'
+  'NZD/CAD','NZD/CHF','NZD/JPY'
 ];
 
-// Convert pair format for Twelve Data API
-function toSymbol(pair) {
-  return pair.replace('/', '');
-}
-
 function toTwelveSymbol(pair) {
-  if (pair === 'XAU/USD') return 'XAU/USD';
-  if (pair === 'XAG/USD') return 'XAG/USD';
-  if (pair === 'BTC/USD') return 'BTC/USD';
   return pair;
 }
 
-function calcMA(closes, period) {
-  if (closes.length < period) return null;
-  const slice = closes.slice(closes.length - period);
-  return slice.reduce((a, b) => a + b, 0) / period;
+function fmtPrice(pair, val) {
+  if (pair === 'XAU/USD' || pair === 'BTC/USD') return val.toFixed(2);
+  if (pair === 'XAG/USD' || pair.endsWith('/JPY')) return val.toFixed(3);
+  return val.toFixed(5);
+}
+
+// Recursive Exponential Moving Average (EMA) matching MT4
+function calcEMA(closes, period) {
+  if (!closes || closes.length < period) return null;
+  const k = 2 / (period + 1);
+  let ema = closes.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < closes.length; i++) {
+    ema = closes[i] * k + ema * (1 - k);
+  }
+  return ema;
 }
 
 async function fetchCandles(pair, interval) {
   const symbol = toTwelveSymbol(pair);
-  const outputsize = 120; // enough for MA100 + buffer
-  const url = `/api/ma-scan?symbol=${encodeURIComponent(symbol)}&interval=${interval}`;
+  const outputsize = 300; // 300 candles ensures EMA 150 warms up accurately
+  const url = `/api/ma-scan?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&outputsize=${outputsize}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error('API error');
   const d = await r.json();
@@ -396,11 +403,12 @@ async function runScan(tf) {
   if (scanning) return;
   scanning = true;
 
-  const btn4h = document.getElementById('btn-4h');
+  const btn5m = document.getElementById('btn-5m');
   const btn1h = document.getElementById('btn-1h');
-  btn4h.disabled = true;
+  btn5m.disabled = true;
   btn1h.disabled = true;
-  const activeBtn = document.getElementById(tf === '4h' ? 'btn-4h' : 'btn-1h');
+
+  const activeBtn = document.getElementById(tf === '5min' ? 'btn-5m' : 'btn-1h');
   activeBtn.classList.add('running');
   activeBtn.textContent = '⟳ SCANNING…';
 
@@ -408,10 +416,11 @@ async function runScan(tf) {
   progBox.classList.add('visible');
   document.getElementById('results-section').style.display = 'none';
 
-  const interval = tf === '4h' ? '4h' : '1h';
-  const maFast   = tf === '4h' ? 30  : 20;
-  const maMid    = 50;
-  const maSlow   = 100;
+  const interval  = tf === '5min' ? '5min' : '1h';
+  const emaFast   = 8;
+  const emaSignal = 21;
+  const emaMid    = 50;
+  const emaTrend  = 150;
 
   const signals = [];
   const errors  = [];
@@ -427,106 +436,8 @@ async function runScan(tf) {
 
     try {
       const closes = await fetchCandles(pair, interval);
-      if (!closes || closes.length < maSlow + 5) { errors.push(pair); continue; }
+      if (!closes || closes.length < emaTrend + 10) { errors.push(pair); continue; }
 
-      // Calculate MAs on last 2 candles to detect recent cross
-      const fast_now  = calcMA(closes, maFast);
-      const mid_now   = calcMA(closes, maMid);
-      const slow_now  = calcMA(closes, maSlow);
-
-      // Previous candle MAs (shift by 1)
-      const prev = closes.slice(0, -1);
-      const fast_prev = calcMA(prev, maFast);
-      const mid_prev  = calcMA(prev, maMid);
-
-      if (!fast_now || !mid_now || !slow_now || !fast_prev || !mid_prev) continue;
-
-      // Detect cross: fast crossed above/below mid in last candle
-      const crossedUp   = fast_prev <= mid_prev && fast_now > mid_now;
-      const crossedDown = fast_prev >= mid_prev && fast_now < mid_now;
-
-      // Trend filter: price side of slow MA
-      const lastClose = closes[closes.length - 1];
-      const trendUp   = lastClose > slow_now;
-      const trendDown = lastClose < slow_now;
-
-      // Signal: cross must align with trend
-      if (crossedUp && trendUp) {
-        const strength = Math.min(5, Math.round(((fast_now - mid_now) / mid_now) * 10000));
-        signals.push({ pair, dir: 'bull', fast: fast_now, mid: mid_now, slow: slow_now, price: lastClose, strength: Math.max(1, strength), maFast, maMid, maSlow });
-      } else if (crossedDown && trendDown) {
-        const strength = Math.min(5, Math.round(((mid_now - fast_now) / mid_now) * 10000));
-        signals.push({ pair, dir: 'bear', fast: fast_now, mid: mid_now, slow: slow_now, price: lastClose, strength: Math.max(1, strength), maFast, maMid, maSlow });
-      }
-    } catch(e) {
-      errors.push(pair);
-    }
-
-    // Rate limit — Twelve Data free tier
-await new Promise(r => setTimeout(r, 1000));
-  }
-
-  // Show results
-  progBox.classList.remove('visible');
-  document.getElementById('results-section').style.display = 'block';
-
-  const tfLabel = tf === '4h' ? '4HR (MA30/50/100)' : '1HR (MA20/50/100)';
-  document.getElementById('results-title').textContent = `${tfLabel} — ${signals.length} signal${signals.length !== 1 ? 's' : ''} found`;
-  document.getElementById('results-meta').textContent  = `Scanned ${PAIRS.length - errors.length}/${PAIRS.length} pairs · ${new Date().toUTCString().slice(17,22)} UTC`;
-
-  const grid = document.getElementById('signals-grid');
-  const noSig = document.getElementById('no-signals');
-  grid.innerHTML = '';
-
-  if (signals.length === 0) {
-    noSig.style.display = 'block';
-    grid.style.display  = 'none';
-  } else {
-    noSig.style.display = 'none';
-    grid.style.display  = 'grid';
-
-    // Sort: bull first, then bear
-    signals.sort((a,b) => a.dir === b.dir ? 0 : a.dir === 'bull' ? -1 : 1);
-
-    signals.forEach(s => {
-      const card = document.createElement('div');
-      card.className = `signal-card ${s.dir}`;
-
-      const pips = Array.from({length:5}, (_,i) => `<div class="strength-pip ${i < s.strength ? 'active '+s.dir : ''}"></div>`).join('');
-
-      card.innerHTML = `
-        <div class="sig-header">
-          <div class="sig-pair ${s.dir}">${s.pair}</div>
-          <div class="sig-dir ${s.dir}">${s.dir === 'bull' ? '▲ LONG' : '▼ SHORT'}</div>
-        </div>
-        <div class="sig-detail">
-          MA${s.maFast} <span>${s.fast.toFixed(5)}</span> crossed ${s.dir === 'bull' ? 'above' : 'below'} MA${s.maMid} <span>${s.mid.toFixed(5)}</span><br>
-          Trend MA${s.maSlow}: <span>${s.slow.toFixed(5)}</span> · Price: <span>${s.price.toFixed(5)}</span>
-        </div>
-        <div class="sig-strength">${pips}</div>
-        <a class="btn-checklist" href="/checklist">→ RUN CHECKLIST</a>
-      `;
-      grid.appendChild(card);
-    });
-  }
-
-  activeBtn.classList.remove('running');
-  activeBtn.textContent = tf === '4h' ? '▶ SCAN 4HR — ALL PAIRS' : '▶ SCAN 1HR — ALL PAIRS';
-  btn4h.disabled = false;
-  btn1h.disabled = false;
-  scanning = false;
-}
-
-// Clock
-function updateClock() {
-  const now = new Date();
-  const h = String(now.getUTCHours()).padStart(2,'0');
-  const m = String(now.getUTCMinutes()).padStart(2,'0');
-  const s = String(now.getUTCSeconds()).padStart(2,'0');
-  document.getElementById('clock').textContent = h+':'+m+':'+s+' UTC';
-}
-setInterval(updateClock, 1000);
-updateClock();
-</script>
-</body>
-</html>
+      // Current closed candle EMAs
+      const e8_now   = calcEMA(closes, emaFast);
+      const e21_now  = calcEMA(closes, emaSignal
